@@ -1,0 +1,6 @@
+.app-split {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  gap: 12px;
+  height: calc(100vh - 120px);
+}

@@ -1,0 +1,8 @@
+html,
+body,
+#root {
+  height: 100%;
+}
+.ant-layout {
+  background: #f0f2f5;
+}
