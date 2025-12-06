@@ -1,11 +1,21 @@
+// [REFACTOR]
 import { useEffect, useRef } from 'react';
-import { Input, type InputRef } from 'antd';
-import { useRequestStore } from '../../store/requestStore';
+import { Input } from 'antd';
+import { useTabStore } from '../../store/tabStore';
 
-export default function UrlInput() {
-  const url = useRequestStore((s) => s.url);
-  const setUrl = useRequestStore((s) => s.setUrl);
-  const ref = useRef<InputRef | null>(null);
+export default function UrlInput({ tabId }: { tabId: string }) {
+  const tab = useTabStore(
+    (s) =>
+      s.tabs[tabId] || {
+        method: 'GET',
+        url: '',
+        headers: [],
+        body: '',
+        formData: null,
+      }
+  );
+  const updateTab = useTabStore((s) => s.updateTab);
+  const ref = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -21,8 +31,8 @@ export default function UrlInput() {
   return (
     <Input
       placeholder="https://api.example.com/users"
-      value={url}
-      onChange={(e) => setUrl(e.target.value)}
+      value={tab.url}
+      onChange={(e) => updateTab(tabId, { url: e.target.value })}
       ref={ref}
       allowClear
     />
