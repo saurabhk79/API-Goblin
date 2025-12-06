@@ -14,7 +14,7 @@ export class HistoryDB extends Dexie {
   history!: Table<HistoryEntry, number>;
 
   constructor() {
-    super('PostmanLiteDB');
+    super('APIGoblinDB');
     this.version(1).stores({ history: '++id, url, method, timestamp' });
   }
 }

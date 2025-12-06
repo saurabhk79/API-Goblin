@@ -11,7 +11,7 @@ import HistorySidebar from '../../components/History/HistorySidebar';
 import { useTabStore } from '../../store/tabStore';
 import { useHistoryStore } from '../../store/historyStore';
 
-const LS_ACTIVE = 'postman-lite-last-active-tab';
+const LS_ACTIVE = 'api-goblin-last-active-tab';
 
 export default function HomeView() {
   const [response, setResponse] = useState<any | null>(null);

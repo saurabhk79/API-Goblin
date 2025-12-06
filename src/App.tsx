@@ -43,7 +43,7 @@ export default function App() {
             alignItems: 'center',
           }}
         >
-          <div>postman-lite</div>
+          <div>API Goblin</div>
           <Space>
             <div style={{ color: 'white' }}>Dark</div>
             <Switch checked={dark} onChange={setDark} />

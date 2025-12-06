@@ -16,7 +16,7 @@ type TabStore = {
   removeTab: (tabId: string) => void;
 };
 
-const LS_PREFIX = 'postman-lite-tab-';
+const LS_PREFIX = 'api-goblin-tab-';
 
 export const useTabStore = create<TabStore>((set, get) => ({
   tabs: {},
