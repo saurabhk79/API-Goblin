@@ -18,59 +18,69 @@ type TabStore = {
 
 const LS_PREFIX = 'api-goblin-tab-';
 
+const DEFAULT_TAB: TabRequest = {
+  method: 'GET',
+  url: '',
+  headers: [],
+  body: '',
+  formData: null,
+};
+
 export const useTabStore = create<TabStore>((set, get) => ({
   tabs: {},
 
-  initTab: (tabId) => {
+  initTab: (tabId) =>
     set((state) => {
-      const existing = state.tabs[tabId];
-      if (existing) return state;
-      const savedUrl = localStorage.getItem(`${LS_PREFIX}${tabId}-url`) || '';
-      const newTabs = {
-        ...state.tabs,
-        [tabId]: {
-          method: 'GET',
-          url: savedUrl || '',
-          headers: [],
-          body: '',
-          formData: null,
-        } as TabRequest,
-      };
-      return { tabs: newTabs };
-    });
-  },
+      if (!tabId || state.tabs[tabId]) return state;
 
-  updateTab: (tabId, data) => {
-    set((state) => {
-      const base = state.tabs[tabId] || {
-        method: 'GET',
-        url: '',
-        headers: [],
-        body: '',
-        formData: null,
+      let savedUrl = '';
+      try {
+        savedUrl = localStorage.getItem(`${LS_PREFIX}${tabId}-url`) || '';
+      } catch {}
+
+      return {
+        tabs: {
+          ...state.tabs,
+          [tabId]: {
+            ...DEFAULT_TAB,
+            url: savedUrl,
+          },
+        },
       };
-      const updated = { ...base, ...data };
-      const newTabs = { ...state.tabs, [tabId]: updated };
+    }),
+
+  updateTab: (tabId, data) =>
+    set((state) => {
+      if (!tabId) return state;
+
+      const existing = state.tabs[tabId] ?? DEFAULT_TAB;
+      const updated: TabRequest = { ...existing, ...data };
+
       try {
         localStorage.setItem(`${LS_PREFIX}${tabId}-url`, updated.url || '');
-      } catch (e: any) {
-        console.log('failed to persist tab url', e);
-      }
-      return { tabs: newTabs };
-    });
-  },
+      } catch {}
+
+      return {
+        tabs: {
+          ...state.tabs,
+          [tabId]: updated,
+        },
+      };
+    }),
 
   getTab: (tabId) => get().tabs[tabId],
 
   removeTab: (tabId) =>
     set((state) => {
-      const t = { ...state.tabs };
-      delete t[tabId];
+      if (!state.tabs[tabId]) return state;
+
+      const next = { ...state.tabs };
+      delete next[tabId];
+
       try {
         localStorage.removeItem(`${LS_PREFIX}${tabId}-url`);
-      } catch (e) {
-        console.log('Failed to remove tab url', e);
-      }
-      return { tabs: t };
+      } catch {}
+
+      return { tabs: next };
     }),
 }));

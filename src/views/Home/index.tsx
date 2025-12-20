@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, Tabs, Button } from 'antd';
+import type { TabsProps } from 'antd';
+
 import RequestControls from '../../components/RequestBuilder/RequestControls';
 import HeadersEditor from '../../components/RequestBuilder/HeadersEditor';
 import BodyEditor from '../../components/RequestBuilder/BodyEditor';
@@ -8,69 +10,72 @@ import QueryParamsEditor from '../../components/RequestBuilder/QueryParamsEditor
 import ResponseViewer from '../../components/ResponseViewer/ResponseViewer';
 import JsonViewer from '../../components/ResponseViewer/JsonViewer';
 import HistorySidebar from '../../components/History/HistorySidebar';
+
 import { useTabStore } from '../../store/tabStore';
 import { useHistoryStore } from '../../store/historyStore';
+import { HistoryOutlined } from '@ant-design/icons';
 
 const LS_ACTIVE = 'api-goblin-last-active-tab';
 
+type UITab = { id: string; title: string };
+
+function getInitialTab(): UITab {
+  const saved = localStorage.getItem(LS_ACTIVE);
+  return {
+    id: saved || String(Date.now()),
+    title: 'Request 1',
+  };
+}
+
 export default function HomeView() {
+  const { load } = useHistoryStore();
+  const { initTab, removeTab } = useTabStore();
+
   const [response, setResponse] = useState<any | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const { load } = useHistoryStore();
-  const initTab = useTabStore((s) => s.initTab);
-  const removeTab = useTabStore((s) => s.removeTab);
+
+  const [tabs, setTabs] = useState<UITab[]>(() => [getInitialTab()]);
+  const [active, setActive] = useState<string>(() => getInitialTab().id);
+  const [activeMode, setActiveMode] = useState<string>('edit')
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const [tabs, setTabs] = useState<Array<{ id: string; title: string }>>([]);
-  const [active, setActive] = useState<string>(
-    () => localStorage.getItem(LS_ACTIVE) || ''
-  );
+  }, [load]);
 
   useEffect(() => {
-    if (!active) {
-      const id = '1';
-      initTab(id);
-      setTabs([{ id, title: 'Request 1' }]);
-      setActive(id);
-      localStorage.setItem(LS_ACTIVE, id);
-      return;
-    }
-
     initTab(active);
-    setTabs([{ id: active, title: 'Request' }]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (active) localStorage.setItem(LS_ACTIVE, active);
-  }, [active]);
+    localStorage.setItem(LS_ACTIVE, active);
+  }, [active, initTab]);
 
   const createTab = () => {
     const id = String(Date.now());
-    initTab(id);
     setTabs((t) => [...t, { id, title: `Request ${t.length + 1}` }]);
     setActive(id);
+    initTab(id);
   };
 
-  const closeTab = (key: string) => {
-    const id = String(key);
+  const closeTab = (id: string) => {
+    if (tabs.length === 1) return;
+
     removeTab(id);
     setTabs((t) => t.filter((x) => x.id !== id));
+
     if (active === id) {
       const remaining = tabs.filter((x) => x.id !== id);
-      setActive(remaining[0]?.id || '');
+      setActive(remaining[0].id);
     }
   };
 
   const loadEntry = (e: any) => {
     const updateTab = useTabStore.getState().updateTab;
+
     const hdrs = e.headers
-      ? Object.entries(e.headers).map(([k, v]) => ({ key: k, value: v }))
+      ? Object.entries(e.headers).map(([k, v]) => ({
+          key: k,
+          value: String(v),
+        }))
       : [];
+
     updateTab(active, {
       method: e.method,
       url: e.url,
@@ -81,47 +86,32 @@ export default function HomeView() {
 
   const currentTabSnapshot = useTabStore((s) => s.tabs[active]);
 
-  return (
-    <div style={{ height: '100%' }}>
-      <div style={{ display: 'flex', gap: 12, height: '100%' }}>
-        <div style={{ flex: 1 }}>
-          <Card style={{ height: '100%' }}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                marginBottom: 12,
+  const mainTabItems: TabsProps['items'] = useMemo(
+    () =>
+      tabs.map((t) => ({
+        key: t.id,
+        label: t.title,
+        closable: tabs.length > 1,
+        children: (
+          <>
+            <RequestControls
+              tabId={t.id}
+              onResponse={(resp) => {
+                setResponse(resp);
+                setActiveMode('response')
               }}
-            >
-              <div>
-                <Button onClick={() => setHistoryOpen(true)}>History</Button>
-                <Button onClick={createTab} style={{ marginLeft: 8 }}>
-                  + New tab
-                </Button>
-              </div>
-            </div>
+            />
 
             <Tabs
-              activeKey={active}
-              onChange={(k) => setActive(String(k))}
-              type="editable-card"
-              onEdit={(key, action) => {
-                if (action === 'remove') closeTab(String(key));
-              }}
-            >
-              {tabs.map((t) => (
-                <Tabs.TabPane
-                  tab={t.title}
-                  key={t.id}
-                  closable={tabs.length > 1}
-                >
-                  <RequestControls
-                    tabId={t.id}
-                    onResponse={(r) => setResponse(r)}
-                  />
-
-                  <Tabs style={{ marginTop: 12 }} defaultActiveKey="edit">
-                    <Tabs.TabPane tab="Edit" key="edit">
+              style={{ marginTop: 12 }}
+              activeKey={activeMode}
+              onChange={setActiveMode}
+              items={[
+                {
+                  key: 'edit',
+                  label: 'Edit',
+                  children: (
+                    <>
                       <Card
                         size="small"
                         title="Query Params"
@@ -129,6 +119,7 @@ export default function HomeView() {
                       >
                         <QueryParamsEditor tabId={t.id} />
                       </Card>
+
                       <Card
                         size="small"
                         title="Headers"
@@ -136,19 +127,32 @@ export default function HomeView() {
                       >
                         <HeadersEditor />
                       </Card>
-                      <Card size="small" title="Body">
-                        <Tabs defaultActiveKey="raw">
-                          <Tabs.TabPane tab="Raw" key="raw">
-                            <BodyEditor tabId={t.id} />
-                          </Tabs.TabPane>
-                          <Tabs.TabPane tab="Form Data" key="form">
-                            <FormDataEditor tabId={t.id} />
-                          </Tabs.TabPane>
-                        </Tabs>
-                      </Card>
-                    </Tabs.TabPane>
 
-                    <Tabs.TabPane tab="Response" key="response">
+                      <Card size="small" title="Body">
+                        <Tabs
+                          defaultActiveKey="raw"
+                          items={[
+                            {
+                              key: 'raw',
+                              label: 'Raw',
+                              children: <BodyEditor tabId={t.id} />,
+                            },
+                            {
+                              key: 'form',
+                              label: 'Form Data',
+                              children: <FormDataEditor tabId={t.id} />,
+                            },
+                          ]}
+                        />
+                      </Card>
+                    </>
+                  ),
+                },
+                {
+                  key: 'response',
+                  label: 'Response',
+                  children: (
+                    <>
                       <ResponseViewer
                         resp={response}
                         request={currentTabSnapshot}
@@ -156,14 +160,58 @@ export default function HomeView() {
                       {response && typeof response.data === 'object' && (
                         <JsonViewer data={response.data} />
                       )}
-                    </Tabs.TabPane>
-                  </Tabs>
-                </Tabs.TabPane>
-              ))}
-            </Tabs>
-          </Card>
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </>
+        ),
+      })),
+    [tabs, response, currentTabSnapshot, activeMode]
+  );
+
+
+  return (
+    <div style={{ height: '100%' }}>
+      <Card style={{ height: '100%' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginBottom: 12,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 8,
+              width: '100%',
+            }}
+          >
+            <Button onClick={createTab}>+ New tab</Button>
+            <Button
+              onClick={() => setHistoryOpen(true)}
+              icon={<HistoryOutlined />}
+            ></Button>
+          </div>
         </div>
-      </div>
+
+        <Tabs
+          type="editable-card"
+          activeKey={active}
+          items={mainTabItems}
+          onChange={setActive}
+          onEdit={(key, action) => {
+            if (action === 'remove') {
+              closeTab(String(key));
+            } else if (action === 'add') {
+              createTab();
+            }
+          }}
+        />
+      </Card>
 
       <HistorySidebar
         open={historyOpen}

@@ -6,17 +6,10 @@ const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
 
 export default function MethodSelect({ tabId }: { tabId: string }) {
   // read only the tab object reference (selector is simple field)
-  const tab = useTabStore(
-    (s) =>
-      s.tabs[tabId] || {
-        method: 'GET',
-        url: '',
-        headers: [],
-        body: '',
-        formData: null,
-      }
-  );
+  const tab = useTabStore((s) => s.tabs[tabId]);
   const updateTab = useTabStore((s) => s.updateTab);
+
+  if (!tab) return null;
 
   return (
     <Select

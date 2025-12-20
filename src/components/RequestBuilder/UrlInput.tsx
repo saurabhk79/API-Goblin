@@ -4,16 +4,7 @@ import { Input } from 'antd';
 import { useTabStore } from '../../store/tabStore';
 
 export default function UrlInput({ tabId }: { tabId: string }) {
-  const tab = useTabStore(
-    (s) =>
-      s.tabs[tabId] || {
-        method: 'GET',
-        url: '',
-        headers: [],
-        body: '',
-        formData: null,
-      }
-  );
+  const tab = useTabStore((s) => s.tabs[tabId]);
   const updateTab = useTabStore((s) => s.updateTab);
   const ref = useRef<HTMLInputElement | null>(null);
 
@@ -28,12 +19,14 @@ export default function UrlInput({ tabId }: { tabId: string }) {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
+  if (!tab) return null;
+
   return (
     <Input
       placeholder="https://api.example.com/users"
       value={tab.url}
       onChange={(e) => updateTab(tabId, { url: e.target.value })}
-      ref={ref}
+      ref={ref as any}
       allowClear
     />
   );
