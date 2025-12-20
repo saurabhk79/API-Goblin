@@ -4,26 +4,17 @@ import { Button, Input, Space } from 'antd';
 import { useTabStore } from '../../store/tabStore';
 
 export default function QueryParamsEditor({ tabId }: { tabId: string }) {
-  const tab = useTabStore(
-    (s) =>
-      s.tabs[tabId] || {
-        method: 'GET',
-        url: '',
-        headers: [],
-        body: '',
-        formData: null,
-      }
-  );
+  const tab = useTabStore((s) => s.tabs[tabId]);
   const updateTab = useTabStore((s) => s.updateTab);
 
   const params = React.useMemo(() => {
     try {
       const u = new URL(tab.url);
       return Array.from(u.searchParams.entries());
-    } catch (e) {
+    } catch {
       return [];
     }
-  }, [tab.url]);
+  }, [tab?.url]);
 
   const updateParam = (idx: number, key: string, value: string) => {
     try {
@@ -35,6 +26,7 @@ export default function QueryParamsEditor({ tabId }: { tabId: string }) {
       updateTab(tabId, { url: u.toString() });
     } catch (e) {
       // fallback: cannot parse url - don't attempt
+      console.error(e);
     }
   };
 
@@ -47,6 +39,7 @@ export default function QueryParamsEditor({ tabId }: { tabId: string }) {
       updateTab(tabId, {
         url: tab.url + (tab.url.includes('?') ? '&' : '?') + 'key=value',
       });
+      console.error(e);
     }
   };
 
@@ -55,9 +48,12 @@ export default function QueryParamsEditor({ tabId }: { tabId: string }) {
       const u = new URL(tab.url);
       u.searchParams.delete(key);
       updateTab(tabId, { url: u.toString() });
-    } catch (e) {}
+    } catch (e) {
+      console.error(e);
+    }
   };
 
+  if(!tab) return null;
   if (!params.length) return <div style={{ padding: 8 }}>No query params</div>;
 
   return (

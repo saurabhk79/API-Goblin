@@ -6,6 +6,7 @@ import UrlInput from './UrlInput';
 import { sendRequest } from '../../utils/axiosClient';
 import { useHistoryStore } from '../../store/historyStore';
 import { useTabStore } from '../../store/tabStore';
+import { LoadingOutlined } from '@ant-design/icons';
 
 export default function RequestControls({
   tabId,
@@ -14,22 +15,9 @@ export default function RequestControls({
   tabId: string;
   onResponse: (r: any) => void;
 }) {
-  // UI subscribes to tab reference only (no getTab inside selector)
-  const tab = useTabStore(
-    (s) =>
-      s.tabs[tabId] || {
-        method: 'GET',
-        url: '',
-        headers: [],
-        body: '',
-        formData: null,
-      }
-  );
-  const updateTab = useTabStore((s) => s.updateTab);
   const addHistory = useHistoryStore((s) => s.add);
   const [loading, setLoading] = useState(false);
 
-  // SEND logic uses getState().getTab(tabId) to obtain a snapshot safely (outside selector)
   const send = async () => {
     const snapshot = useTabStore.getState().getTab(tabId);
     if (!snapshot || !snapshot.url) return message.error('URL required');
@@ -93,7 +81,7 @@ export default function RequestControls({
       <MethodSelect tabId={tabId} />
       <UrlInput tabId={tabId} />
       <Button id="send-btn" type="primary" onClick={send} loading={loading}>
-        Send (Ctrl+Enter)
+        {!loading ? <>Send (Ctrl+Enter)</> : <LoadingOutlined />}
       </Button>
     </div>
   );

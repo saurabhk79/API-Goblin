@@ -12,13 +12,7 @@ const { TextArea } = Input;
 export default function BodyEditor({ tabId }: { tabId: string }) {
   const tab = useTabStore(
     (s) =>
-      s.tabs[tabId] || {
-        method: 'GET',
-        url: '',
-        headers: [],
-        body: '',
-        formData: null,
-      }
+      s.tabs[tabId]
   );
   const updateTab = useTabStore((s) => s.updateTab);
   const [valid, setValid] = useState<boolean | null>(null);
@@ -63,6 +57,8 @@ export default function BodyEditor({ tabId }: { tabId: string }) {
       setValid(null);
     }
   };
+
+  if(!tab) return null;
 
   return (
     <div>

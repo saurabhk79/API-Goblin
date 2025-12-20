@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ConfigProvider, Layout, Switch, Space } from 'antd';
+import { ConfigProvider, Layout, Segmented } from 'antd';
+import { MoonOutlined, SunOutlined } from '@ant-design/icons';
 import HomeView from './views/Home';
 import ShortcutModal from './components/ShortcutModal';
 
@@ -44,10 +45,20 @@ export default function App() {
           }}
         >
           <div>API Goblin</div>
-          <Space>
-            <div style={{ color: 'white' }}>Dark</div>
-            <Switch checked={dark} onChange={setDark} />
-          </Space>
+          <Segmented
+            value={dark ? 'dark' : 'light'}
+            onChange={(val) => setDark(val === 'dark')}
+            options={[
+              {
+                label: <SunOutlined />,
+                value: 'light',
+              },
+              {
+                label: <MoonOutlined />,
+                value: 'dark',
+              },
+            ]}
+          />
         </Header>
 
         <Content style={{ padding: 16 }}>
